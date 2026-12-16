@@ -1,0 +1,209 @@
+index.html   
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>GRAND CITY: QUÉBEC</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#9bb4c8;font-family:Arial;color:white;touch-action:none}
+canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none}
+#logo{position:absolute;top:15px;left:15px;font-weight:900;letter-spacing:2px;text-shadow:0 2px 5px #000}
+#stats{position:absolute;top:43px;left:15px;font-size:12px;text-shadow:0 2px 5px #000}
+#stick{position:absolute;bottom:25px;left:22px;width:115px;height:115px;border-radius:50%;background:#ffffff35;border:2px solid #ffffff90;pointer-events:auto;touch-action:none}
+#knob{position:absolute;left:32px;top:32px;width:47px;height:47px;border-radius:50%;background:#ffffffcc}
+#buttons{position:absolute;right:18px;bottom:25px;display:flex;gap:10px;align-items:end;pointer-events:auto}
+button{width:70px;height:70px;border-radius:50%;background:#172b42dd;border:2px solid #ffffffaa;color:white;font-weight:bold;font-size:11px;touch-action:none}
+#enter{height:48px;width:85px;border-radius:14px}
+#message{position:absolute;top:90px;left:50%;transform:translateX(-50%);background:#172b42dd;padding:10px 15px;border-radius:12px;font-size:12px;white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="hud">
+<div id="logo">GRAND CITY: QUÉBEC</div>
+<div id="stats">LUCAS · 250 $<br>VIEUX-QUÉBEC</div>
+<div id="message">Bienvenue à Québec, Lucas !</div>
+<div id="stick"><div id="knob"></div></div>
+<div id="buttons">
+<button id="enter">ENTRER<br>VOITURE</button>
+<button id="jump">SAUTER</button>
+</div>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9eb6c8);
+scene.fog=new THREE.Fog(0x9eb6c8,35,125);
+
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,300);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xd9ecff,0x55505a,2));
+const sun=new THREE.DirectionalLight(0xffe4c2,3);
+sun.position.set(-20,35,20);
+sun.castShadow=true;
+scene.add(sun);
+
+const material=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85});
+function cube(w,h,d,x,y,z,color){
+const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material(color));
+m.position.set(x,y,z);
+m.castShadow=true;
+m.receiveShadow=true;
+scene.add(m);
+return m;
+}
+
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(200,200),material(0xbfc1bd));
+ground.rotation.x=-Math.PI/2;
+ground.position.y=-.15;
+scene.add(ground);
+
+cube(13,.08,170,0,0,-5,0x35383b);
+for(let z=-80;z<80;z+=12)cube(.18,.04,5,0,.07,z,0xe8dcb1);
+
+// Maisons de style Vieux-Québec
+for(let z=-65;z<70;z+=14){
+for(const side of [-1,1]){
+const x=side*12;
+const h=9+Math.random()*7;
+const colors=[0xb38b70,0xc6b39a,0x9eaaa5,0xd0b78f];
+cube(9,h,12,x,h/2,z,colors[Math.floor(Math.random()*colors.length)]);
+cube(9.3,.35,12.3,x,h+.15,z,0x39333a);
+for(let y=2;y<h-1;y+=2.6){
+for(let wx=-2.5;wx<=2.5;wx+=2.5){
+cube(.9,1,.08,x+wx,y,z+6.06,0x789caf);
+}
+}
+}
+}
+
+// Lampadaires
+for(let z=-55;z<60;z+=18){
+for(const x of [-7.8,7.8]){
+cube(.12,4,.12,x,2,z,0x292d30);
+cube(.6,.12,.6,x,4,z,0xffe2a0);
+}
+}
+
+// Lucas
+const player=new THREE.Group();
+const body=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.85,5,10),material(0x243f6a));
+body.position.y=1.05;
+player.add(body);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.3,16,12),material(0xe2b99a));
+head.position.y=1.85;
+player.add(head);
+scene.add(player);
+player.position.set(2,0,9);
+
+// Voiture
+const car=new THREE.Group();
+const shell=new THREE.Mesh(new THREE.BoxGeometry(2.2,.7,4.2),material(0xa92330));
+shell.position.y=.72;car.add(shell);
+const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.75,.85,2),material(0x253b50));
+cabin.position.set(0,1.42,-.15);car.add(cabin);
+for(const x of [-1.12,1.12])for(const z of [-1.35,1.35]){
+const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.37,.37,.2,16),material(0x171717));
+wheel.rotation.z=Math.PI/2;
+wheel.position.set(x,.4,z);car.add(wheel);
+}
+car.position.set(2,0,1);
+scene.add(car);
+
+let driving=false,angle=0,speed=0,jump=0;
+let joyX=0,joyY=0;
+const stick=document.querySelector('#stick');
+const knob=document.querySelector('#knob');
+
+stick.addEventListener('pointerdown',e=>{
+stick.setPointerCapture(e.pointerId);
+moveStick(e);
+});
+stick.addEventListener('pointermove',e=>{
+if(stick.hasPointerCapture(e.pointerId))moveStick(e);
+});
+function moveStick(e){
+const r=stick.getBoundingClientRect();
+let x=e.clientX-r.left-r.width/2;
+let y=e.clientY-r.top-r.height/2;
+const len=Math.hypot(x,y);
+if(len>43){x=x/len*43;y=y/len*43;}
+joyX=x/43;joyY=y/43;
+knob.style.transform=`translate(${x}px,${y}px)`;
+}
+function resetStick(){
+joyX=0;joyY=0;knob.style.transform='translate(0,0)';
+}
+stick.addEventListener('pointerup',resetStick);
+stick.addEventListener('pointercancel',resetStick);
+
+const msg=document.querySelector('#message');
+document.querySelector('#enter').onclick=()=>{
+const target=driving?car:player;
+if(driving){
+driving=false;player.position.copy(car.position);
+player.position.x+=2;speed=0;
+msg.textContent='Tu es sorti de la voiture.';
+}else if(player.position.distanceTo(car.position)<5){
+driving=true;msg.textContent='Tu conduis ! Utilise le joystick.';
+}else{
+msg.textContent='Approche-toi de la voiture rouge !';
+}
+};
+document.querySelector('#jump').onclick=()=>{
+if(!driving){jump=.6;msg.textContent='Lucas saute !';}
+};
+
+const clock=new THREE.Clock();
+function animate(){
+requestAnimationFrame(animate);
+const dt=Math.min(clock.getDelta(),.04);
+const target=driving?car:player;
+
+if(driving){
+speed+=(-joyY*.018-speed*.025);
+speed=THREE.MathUtils.clamp(speed,-.12,.24);
+angle-=joyX*dt*1.5;
+car.rotation.y=angle;
+car.position.x+=Math.sin(angle)*speed*dt*60;
+car.position.z+=Math.cos(angle)*speed*dt*60;
+}else{
+const move=-joyY*.12*dt*60;
+angle-=joyX*dt*1.8;
+player.rotation.y=angle;
+player.position.x+=Math.sin(angle)*move;
+player.position.z+=Math.cos(angle)*move;
+if(jump>0){player.position.y=jump;jump-=dt*2.2;}
+else player.position.y=0;
+}
+
+const desired=new THREE.Vector3(
+target.position.x-Math.sin(target.rotation.y)*7,
+target.position.y+4.2,
+target.position.z-Math.cos(target.rotation.y)*7
+);
+camera.position.lerp(desired,.1);
+camera.lookAt(target.position.x,target.position.y+1,target.position.z);
+renderer.render(scene,camera);
+}
+camera.position.set(2,6,17);
+animate();
+
+addEventListener('resize',()=>{
+camera.aspect=innerWidth/innerHeight;
+camera.updateProjectionMatrix();
+renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
